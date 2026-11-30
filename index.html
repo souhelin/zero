@@ -250,7 +250,7 @@ tick=false})},{passive:true});
     const url = new URL(API + method); Object.keys(params || {}).forEach(k => { if (params[k] !== undefined && params[k] !== '') url.searchParams.set(k, params[k]); });
     const res = await fetch(url.toString(), {headers:{'Accept':'application/json'}}); if (!res.ok) throw new Error('Bluesky respondeu '+res.status); return res.json();
   }
-  async function searchRemote(q, sort) { const data = await api('app.bsky.feed.searchPosts',{q:q,sort:sort || 'top',limit:25,lang:'pt'}); return merge(data.posts || []); }
+  async function searchRemote(q, sort) { const data = await api('app.bsky.feed.searchPosts',{q:q,sort:sort || 'latest',limit:30}); return merge(data.posts || []); }
   function personalizedScore(p) {
     const u = U[p.u] || {}, text = (p.t || '').toLowerCase(), handle = (p.u || '').toLowerCase(); let s = 0;
     INTEREST.forEach((v,k) => { if (text.includes(k)) s += v * 2; if (handle.includes(k)) s += v * .7; });
@@ -287,16 +287,24 @@ tick=false})},{passive:true});
   window.thread = thread;
   async function discover() {
     window.__zeroLoadError = '';
+    const queries = ['tecnologia','inteligência artificial','programação','open source','ciência'];
+    const errors = [];
     try {
-      const queries = ['tecnologia código open source','inteligência artificial','ciência espaço','design jogos indie'];
       const results = await Promise.allSettled(queries.map(q => searchRemote(q,'latest')));
-      const ok = results.some(r => r.status === 'fulfilled');
-      if (!ok) throw (results.find(r => r.status === 'rejected')?.reason || new Error('Falha ao consultar o Bluesky'));
-      if (!REMOTE.length) window.__zeroLoadError = 'O Bluesky respondeu, mas não retornou publicações para essas buscas.';
+      results.forEach((r,i) => { if (r.status === 'rejected') errors.push(queries[i]+': '+(r.reason && r.reason.message || 'falha')); });
+      if (!REMOTE.length) {
+        const fallback = await Promise.allSettled(['Brasil tecnologia','desenvolvimento de software','Android'].map(q => searchRemote(q,'top')));
+        fallback.forEach((r,i) => { if (r.status === 'rejected') errors.push('busca alternativa '+(i+1)+': '+(r.reason && r.reason.message || 'falha')); });
+      }
+      if (!REMOTE.length) {
+        window.__zeroLoadError = errors.length
+          ? 'A conexão com o Bluesky falhou. Confira a internet e tente novamente. ('+errors[0]+')'
+          : 'O Bluesky respondeu, mas não encontrou publicações nessas buscas. Tente pesquisar um assunto.';
+      }
       render(1);
     } catch (e) {
       console.error('Zero/Bluesky:', e);
-      window.__zeroLoadError = 'Não foi possível carregar o Bluesky (' + (e.message || 'erro de conexão') + '). Verifique a internet e tente novamente.';
+      window.__zeroLoadError = 'Não foi possível carregar o Bluesky (' + (e && e.message || 'erro de conexão') + '). Verifique a internet e tente novamente.';
       render(1);
     }
   }
