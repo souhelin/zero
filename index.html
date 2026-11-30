@@ -218,7 +218,7 @@ tick=false})},{passive:true});
 </script>
 <script>
 (() => {
-  const API = 'https://public.api.bsky.app/xrpc/';
+  const API_HOSTS = ['https://public.api.bsky.app/xrpc/','https://api.bsky.app/xrpc/'];
   const REMOTE = [];
   const INTEREST = new Map();
   const seen = new Set();
@@ -247,8 +247,21 @@ tick=false})},{passive:true});
     return added;
   }
   async function api(method, params) {
-    const url = new URL(API + method); Object.keys(params || {}).forEach(k => { if (params[k] !== undefined && params[k] !== '') url.searchParams.set(k, params[k]); });
-    const res = await fetch(url.toString(), {headers:{'Accept':'application/json'}}); if (!res.ok) throw new Error('Bluesky respondeu '+res.status); return res.json();
+    let lastError;
+    for (const host of API_HOSTS) {
+      try {
+        const url = new URL(host + method);
+        Object.keys(params || {}).forEach(k => { if (params[k] !== undefined && params[k] !== '') url.searchParams.set(k, params[k]); });
+        const res = await fetch(url.toString(), {headers:{'Accept':'application/json'}, mode:'cors', cache:'no-store'});
+        if (!res.ok) throw new Error('Bluesky respondeu HTTP ' + res.status);
+        return await res.json();
+      } catch (error) {
+        lastError = error;
+        console.warn('Zero/Bluesky endpoint indisponível:', host, error);
+      }
+    }
+    if (lastError instanceof TypeError) throw new Error('Falha de rede/CORS nos dois endereços oficiais do Bluesky. '+lastError.message);
+    throw lastError || new Error('Não foi possível acessar a API pública do Bluesky.');
   }
   async function searchRemote(q, sort) { const data = await api('app.bsky.feed.searchPosts',{q:q,sort:sort || 'latest',limit:30}); return merge(data.posts || []); }
   function personalizedScore(p) {
