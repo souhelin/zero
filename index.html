@@ -323,16 +323,12 @@ tick=false})},{passive:true});
   document.addEventListener('input', e => { if (e.target && e.target.id === 'q') { clearTimeout(searchTimer); searchTimer = setTimeout(() => addSearch(e.target.value), 550); } });
   document.addEventListener('click', e => {
     const act = e.target.closest('[data-act]');
-    if (act && act.dataset.act === 'lk') { const p = P.find(x => x.id == act.dataset.id); if (p && p.remote) learn(p.t+' '+p.u, 4); }
+    if (act && (act.dataset.act === 'lk' || act.dataset.act === 'rp')) { const p = P.find(x => x.id == act.dataset.id); if (p && p.remote) learn(p.t+' '+p.u, act.dataset.act === 'lk' ? 4 : 3); }
     if (act && act.dataset.act === 'fol') { const h = act.dataset.id; if (U[h] && U[h].remote) { learn(h+' '+U[h].b, 5); api('app.bsky.feed.getAuthorFeed',{actor:h,limit:20}).then(d=>{merge(d.feed || []);render(1);}).catch(()=>{}); } }
     const tag = e.target.closest('[data-tag]'); if (tag) { learn(tag.dataset.tag, 4); addSearch(tag.dataset.tag); }
   });
   const originalResults = results;
-  window.results = function() {
-    const q = S.q.trim().toLowerCase().replace(/^[@#]/,''); if (!q) return originalResults();
-    const remote = REMOTE.filter(p => ((p.t||'')+' '+p.u+' '+(U[p.u]&&U[p.u].n||'')).toLowerCase().includes(q));
-    const local = originalResults(); return local + (remote.length ? '<p class="big">Resultados do Bluesky</p>'+remote.slice(0,20).map(post).join('') : '');
-  };
+  window.results = function() { return originalResults(); };
   discover();
 })();
 </script>
