@@ -34,7 +34,7 @@ main{padding-bottom:128px;animation:in .28s cubic-bezier(.2,0,0,1)}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .post{display:flex;gap:12px;padding:16px 4px;border-bottom:1px solid var(--s2);cursor:pointer;border-radius:20px;transition:background .2s}
 .post:hover{background:var(--s1)}
-.av{flex:none;display:grid;place-items:center;font-weight:800;color:#000;background:linear-gradient(135deg,var(--c1),var(--c2));width:var(--z,44px);height:var(--z,44px);font-size:calc(var(--z,44px)*.42)}
+.av{flex:none;display:grid;place-items:center;overflow:hidden;font-weight:800;color:#000;background:linear-gradient(135deg,var(--c1),var(--c2));width:var(--z,44px);height:var(--z,44px);font-size:calc(var(--z,44px)*.42)}.av img{width:100%;height:100%;object-fit:cover}
 .pb{flex:1;min-width:0}
 .ph{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .pn{font-weight:700}.ph .hd,.hd{color:var(--var);font-size:14px}
@@ -112,43 +112,18 @@ body.hide .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 <script>
 const C=[["#cfbcff","#8f6cf0"],["#ffb1c8","#e8628e"],["#9ed9b5","#3fa874"],["#ffd8a8","#f09a3e"],["#a8d8ff","#4a96e0"],["#f2e394","#c9a928"],["#d6d6dc","#7d7c86"],["#ffb4a8","#e5604c"]];
 const SH=["50%","32%","40% 60% 55% 45%","24px 50% 24px 50%","50% 22%","38%","28% 50%","50% 40% 50% 40%"];
-const U={
-lume:{n:"Lume",b:"Fotógrafa de madrugada. Cidades quando ninguém está olhando.",g:"◐",l:"Recife",d:"mar 2024",f:12400,s:310},
-ruido_branco:{n:"Ruído Branco",b:"Sons de ambiente, fitas velhas e silêncio editado.",g:"≈",l:"Curitiba",d:"jun 2024",f:3820,s:150},
-nina_zero:{n:"Nina",b:"Escrevo curto porque o resto eu apaguei.",g:"N",l:"Belo Horizonte",d:"jan 2025",f:8950,s:420},
-cafeina:{n:"Cafeína",b:"Código, café frio e gambiarras documentadas.",g:"{}",l:"Porto Alegre",d:"set 2023",f:5100,s:88},
-oceano:{n:"Oceano",b:"Biólogo marinho. Mergulho mais do que respondo e-mails.",g:"~",l:"Florianópolis",d:"nov 2024",f:2210,s:97},
-bruto:{n:"Bruto",b:"Concreto aparente, sombras duras e prédios que ninguém ama.",g:"▮",l:"São Paulo",d:"fev 2024",f:6730,s:204},
-vazio:{n:"Vazio",b:"Perguntas sem resposta, todos os dias às 3h.",g:"○",l:"Em lugar nenhum",d:"ago 2025",f:15300,s:1},
-mapa:{n:"Mapa Mental",b:"Desenho ideias para entender o que penso.",g:"✳",l:"Salvador",d:"abr 2025",f:1980,s:560}
-};
+const U={};
 Object.keys(U).forEach((k,i)=>{U[k].h=k;U[k].i=i%8});
-const P=[
-{id:1,u:"lume",m:6,t:"Quatro da manhã, a avenida inteira só pra mim e um cachorro caramelo. Foto sem filtro, só luz de poste. #madrugada",r:14,p:42,l:318},
-{id:2,u:"nina_zero",m:19,t:"Rede social sem login é a única em que eu não preciso decidir quem eu sou antes de ler. @vazio concorda? #semlogin",r:31,p:77,l:904},
-{id:3,u:"cafeina",m:48,t:"Passei três horas atrás de um bug. Era um ponto e vírgula no .env. Segue o dia. #zero",r:22,p:9,l:261},
-{id:4,u:"bruto",m:95,t:"O Edifício Copan visto de baixo parece uma onda congelada. Arquitetura é isso: parar o movimento. #arquitetura",r:8,p:35,l:512},
-{id:5,u:"vazio",m:130,t:"Se ninguém sabe quem você é, o que sobra do que você diz? @nina_zero",r:57,p:61,l:1470},
-{id:6,u:"oceano",m:210,t:"Hoje vi uma tartaruga dormindo debaixo de uma pedra, respirando a cada 40 minutos. Calma também é técnica. #oceano",r:11,p:48,l:733},
-{id:7,u:"ruido_branco",m:340,t:"Gravei a chuva num telhado de zinco e deixei 20 minutos sem cortar. Ficou o melhor disco do ano. #som",r:6,p:14,l:189},
-{id:8,u:"mapa",m:520,t:"Desenho do dia: um mapa de tudo o que eu esqueci de fazer, com @cafeina como ponto de referência. #madrugada",r:9,p:12,l:204},
-{id:9,u:"nina_zero",m:760,t:"Zero é o número que torna os outros possíveis. Sem ele, dez é só um e um.",r:40,p:120,l:2210},
-{id:10,u:"lume",m:1100,t:"Ponto final também é uma foto: dá pra ver a pausa. #fotografia",r:5,p:7,l:143}
-];
-const R={
-1:[{u:"oceano",m:4,t:"A luz de poste faz o caramelo parecer ouro. Cadê o nome do cachorro?",l:34,k:[{u:"lume",m:3,t:"Ele não disse. Eu chamei de Domingo.",l:61}]},{u:"bruto",m:2,t:"Enquadramento perfeito. As linhas da avenida levam direto até ele.",l:19}],
-2:[{u:"vazio",m:15,t:"Concordo, mas anonimato também cobra: ninguém te segura quando você diz bobagem.",l:88,k:[{u:"nina_zero",m:11,t:"Aí é o que separa dizer de assinar. Eu prefiro dizer.",l:52,k:[{u:"vazio",m:9,t:"Dizer sem assinar é mais honesto. Ou mais fácil. Ainda não sei.",l:37}]}]},{u:"cafeina",m:12,t:"Sem login, sem conta, sem lembrete de senha. Pelo menos aqui eu não esqueço nada.",l:73}],
-3:[{u:"mapa",m:40,t:"Sempre é o ponto e vírgula. Sempre.",l:29}],
-5:[{u:"nina_zero",m:100,t:"Sobra o texto. E o texto tem que se defender sozinho.",l:140}]
-};
-const TAGS=[["madrugada",12400],["semlogin",8210],["zero",5600],["arquitetura",3100],["fotografia",2780],["oceano",1900],["som",960]];
+const P=[];
+const R={};
+const TAGS=[];
 const S={v:{view:"feed",tab:"home"},stack:[],ex:"trend",pt:"posts",q:"",qt:"all",fol:new Set(["lume","nina_zero","bruto"]),lk:new Set(),rp:new Set()};
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const num=n=>n>=1000?(n/1000).toFixed(1).replace(".",",").replace(",0","")+" mil":n;
 const when=m=>m<60?m+" min":m<1440?Math.floor(m/60)+" h":Math.floor(m/1440)+" d";
 const ico=(n,f)=>`<span class="ms${f?" f":""}">${n}</span>`;
-function av(u,z){const c=C[u.i];return `<span class="av" style="--c1:${c[0]};--c2:${c[1]};border-radius:${SH[u.i]};--z:${z||44}px" aria-hidden="true">${esc(u.g)}</span>`}
+function av(u,z){const i=Number.isInteger(u.i)?u.i:0,c=C[i%8];return `<span class="av" style="--c1:${c[0]};--c2:${c[1]};border-radius:${SH[i%8]};--z:${z||44}px" aria-hidden="true">${u.avatar?`<img src="${esc(u.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:esc(u.g||"?")}</span>`}
 function fmt(t){return esc(t).replace(/@(\w+)/g,(a,h)=>U[h]?`<span class="lk" data-user="${h}">@${h}</span>`:a).replace(/#(\w+)/g,(a,h)=>`<span class="lk" data-tag="${h}">#${h}</span>`)}
 function cnt(p){return {l:p.l+(S.lk.has("p"+p.id)?1:0),p:p.p+(S.rp.has("p"+p.id)?1:0)}}
 function acts(p,big){const c=cnt(p),L=S.lk.has("p"+p.id),Rp=S.rp.has("p"+p.id);
@@ -261,8 +236,8 @@ tick=false})},{passive:true});
   function normalize(item) {
     const p = item && item.post ? item.post : item; if (!p || !p.uri || !p.author) return null;
     const a = p.author, handle = a.handle || a.did; if (!handle) return null;
-    if (!U[handle]) U[handle] = {h:handle,n:a.displayName || handle,b:a.description || '',g:(a.displayName || handle).slice(0,1).toUpperCase(),l:'',d:'',f:a.followersCount || 0,s:a.followsCount || 0,i:Math.abs(postId(handle)) % 8,remote:true};
-    else { U[handle].n = a.displayName || U[handle].n || handle; U[handle].b = a.description || U[handle].b || ''; U[handle].remote = true; }
+    if (!U[handle]) U[handle] = {h:handle,n:a.displayName || handle,b:a.description || '',g:(a.displayName || handle).slice(0,1).toUpperCase(),avatar:a.avatar || '',l:'',d:'',f:a.followersCount || 0,s:a.followsCount || 0,i:Math.abs(postId(handle)) % 8,remote:true};
+    else { U[handle].n = a.displayName || U[handle].n || handle; U[handle].b = a.description || U[handle].b || ''; U[handle].avatar = a.avatar || U[handle].avatar || ''; U[handle].f = a.followersCount || U[handle].f || 0; U[handle].s = a.followsCount || U[handle].s || 0; U[handle].remote = true; }
     const rec = p.record || {}, text = rec.text || '', id = postId(p.uri);
     return {id:id,u:handle,m:ageMinutes(rec.createdAt || p.indexedAt),t:text,r:p.replyCount || 0,p:p.repostCount || 0,l:p.likeCount || 0,uri:p.uri,cid:p.cid,remote:true,url:'https://bsky.app/profile/'+encodeURIComponent(handle)+'/post/'+p.uri.split('/').pop(),createdAt:rec.createdAt || p.indexedAt,embed:p.embed};
   }
@@ -289,7 +264,7 @@ tick=false})},{passive:true});
     let list = REMOTE.slice(); const tab = S.v.tab;
     if (tab === 'following') list = list.filter(p => S.fol.has(p.u));
     if (tab === 'foryou') list.sort((a,b) => personalizedScore(b) - personalizedScore(a));
-    if (!list.length) return '<div class="note">'+ico('public')+'<span>'+(tab==='following'?'Siga perfis do Bluesky para montar este feed.':'Buscando publicações públicas do Bluesky…')+'</span></div>'+P.filter(p=>!p.remote).map(post).join('');
+    if (!list.length) return '<div class="empty">'+ico('public')+'<p>'+(window.__zeroLoadError || (tab==='following'?'Nenhuma publicação dos perfis seguidos foi carregada.':'Carregando publicações públicas do Bluesky…'))+'</p><button class="btn o" id="retry-bsky" type="button">Tentar novamente</button></div>';
     return '<div class="cite" style="padding:8px 4px">'+ico('public')+'<span>Publicações públicas do Bluesky · '+(tab==='foryou'?'ordenadas pelos seus sinais nesta sessão':'ordem recente')+'</span></div>'+list.map(post).join('');
   }
   function post(p) {
@@ -311,10 +286,21 @@ tick=false})},{passive:true});
   window.post = post;
   window.thread = thread;
   async function discover() {
-    const queries = ['tecnologia código open source','inteligência artificial tecnologia','ciência espaço','design jogos indie'];
-    try { await Promise.allSettled(queries.map(q => searchRemote(q,'top'))); render(1); }
-    catch (e) { console.warn('Zero/Bluesky:',e); }
+    window.__zeroLoadError = '';
+    try {
+      const queries = ['tecnologia código open source','inteligência artificial','ciência espaço','design jogos indie'];
+      const results = await Promise.allSettled(queries.map(q => searchRemote(q,'latest')));
+      const ok = results.some(r => r.status === 'fulfilled');
+      if (!ok) throw (results.find(r => r.status === 'rejected')?.reason || new Error('Falha ao consultar o Bluesky'));
+      if (!REMOTE.length) window.__zeroLoadError = 'O Bluesky respondeu, mas não retornou publicações para essas buscas.';
+      render(1);
+    } catch (e) {
+      console.error('Zero/Bluesky:', e);
+      window.__zeroLoadError = 'Não foi possível carregar o Bluesky (' + (e.message || 'erro de conexão') + '). Verifique a internet e tente novamente.';
+      render(1);
+    }
   }
+  document.addEventListener('click', e => { if (e.target.closest('#retry-bsky')) discover(); });
   function addSearch(query) {
     const q = String(query || '').trim().replace(/^#/,''); if (q.length < 2) return;
     learn(q, 2); const id = ++requestId;
