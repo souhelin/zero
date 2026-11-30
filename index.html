@@ -241,5 +241,100 @@ addEventListener("scroll",()=>{if(tick)return;tick=true;requestAnimationFrame(()
 if(y<80){document.body.classList.remove("hide");acc=0}else{acc=d*acc<0?d:acc+d;if(acc>12)document.body.classList.add("hide");else if(acc<-12)document.body.classList.remove("hide")}
 tick=false})},{passive:true});
 </script>
+<script>
+(() => {
+  const API = 'https://public.api.bsky.app/xrpc/';
+  const REMOTE = [];
+  const INTEREST = new Map();
+  const seen = new Set();
+  let searchTimer = 0;
+  let requestId = 0;
+  const stopWords = new Set('para com sem uma uns umas que como mais muito menos isso essa esse quando onde sobre entre pela pelo dos das por porque mas seu sua seus suas eu voce você meu minha aqui ali agora hoje tudo nada'.split(' '));
+  function scoreWord(word, weight) { if (!word || word.length < 3 || stopWords.has(word)) return; INTEREST.set(word, (INTEREST.get(word) || 0) + weight); }
+  function learn(text, weight) {
+    const s = String(text || '').toLowerCase();
+    (s.match(/#[\p{L}\p{N}_]+/gu) || []).forEach(x => scoreWord(x.slice(1), weight * 3));
+    (s.match(/[\p{L}\p{N}_]{3,}/gu) || []).forEach(x => scoreWord(x, weight));
+  }
+  function postId(uri) { let h = 2166136261; for (let i=0;i<uri.length;i++) h = Math.imul(h ^ uri.charCodeAt(i), 16777619); return 100000 + (h >>> 0) % 2000000000; }
+  function ageMinutes(date) { return Math.max(1, Math.floor((Date.now() - new Date(date).getTime()) / 60000) || 1); }
+  function normalize(item) {
+    const p = item && item.post ? item.post : item; if (!p || !p.uri || !p.author) return null;
+    const a = p.author, handle = a.handle || a.did; if (!handle) return null;
+    if (!U[handle]) U[handle] = {h:handle,n:a.displayName || handle,b:a.description || '',g:(a.displayName || handle).slice(0,1).toUpperCase(),l:'',d:'',f:a.followersCount || 0,s:a.followsCount || 0,i:Math.abs(postId(handle)) % 8,remote:true};
+    else { U[handle].n = a.displayName || U[handle].n || handle; U[handle].b = a.description || U[handle].b || ''; U[handle].remote = true; }
+    const rec = p.record || {}, text = rec.text || '', id = postId(p.uri);
+    return {id:id,u:handle,m:ageMinutes(rec.createdAt || p.indexedAt),t:text,r:p.replyCount || 0,p:p.repostCount || 0,l:p.likeCount || 0,uri:p.uri,cid:p.cid,remote:true,url:'https://bsky.app/profile/'+encodeURIComponent(handle)+'/post/'+p.uri.split('/').pop(),createdAt:rec.createdAt || p.indexedAt,embed:p.embed};
+  }
+  function merge(items) {
+    let added = 0;
+    (items || []).forEach(item => { const p = normalize(item); if (!p || seen.has(p.uri)) return; seen.add(p.uri); REMOTE.push(p); P.push(p); added++; });
+    return added;
+  }
+  async function api(method, params) {
+    const url = new URL(API + method); Object.keys(params || {}).forEach(k => { if (params[k] !== undefined && params[k] !== '') url.searchParams.set(k, params[k]); });
+    const res = await fetch(url.toString(), {headers:{'Accept':'application/json'}}); if (!res.ok) throw new Error('Bluesky respondeu '+res.status); return res.json();
+  }
+  async function searchRemote(q, sort) { const data = await api('app.bsky.feed.searchPosts',{q:q,sort:sort || 'top',limit:25,lang:'pt'}); return merge(data.posts || []); }
+  function personalizedScore(p) {
+    const u = U[p.u] || {}, text = (p.t || '').toLowerCase(), handle = (p.u || '').toLowerCase(); let s = 0;
+    INTEREST.forEach((v,k) => { if (text.includes(k)) s += v * 2; if (handle.includes(k)) s += v * .7; });
+    if (S.fol.has(p.u)) s += 16;
+    if (S.lk.has('p'+p.id)) s += 5;
+    s += Math.log1p(p.l || 0) * .45 + Math.log1p(p.r || 0) * .2;
+    s += Math.max(0, 24 - (p.m || 0) / 60) * .04;
+    return s;
+  }
+  function feed() {
+    let list = REMOTE.slice(); const tab = S.v.tab;
+    if (tab === 'following') list = list.filter(p => S.fol.has(p.u));
+    if (tab === 'foryou') list.sort((a,b) => personalizedScore(b) - personalizedScore(a));
+    if (!list.length) return '<div class="note">'+ico('public')+'<span>'+(tab==='following'?'Siga perfis do Bluesky para montar este feed.':'Buscando publicações públicas do Bluesky…')+'</span></div>'+P.filter(p=>!p.remote).map(post).join('');
+    return '<div class="cite" style="padding:8px 4px">'+ico('public')+'<span>Publicações públicas do Bluesky · '+(tab==='foryou'?'ordenadas pelos seus sinais nesta sessão':'ordem recente')+'</span></div>'+list.map(post).join('');
+  }
+  function post(p) {
+    const u = U[p.u] || {h:p.u,n:p.u,g:'?',i:0};
+    if (!p.remote) return window.__zeroOriginalPost ? window.__zeroOriginalPost(p) : '';
+    return '<article class="post" data-post="'+p.id+'"><button data-user="'+esc(u.h)+'" aria-label="Perfil de '+esc(u.n)+'">'+av(u)+'</button><div class="pb"><div class="ph"><span class="pn">'+esc(u.n)+'</span><span class="hd">@'+esc(u.h)+' · '+when(p.m)+' · Bluesky</span></div><p class="pt">'+fmt(p.t)+'</p>'+acts(p)+'</div></article>';
+  }
+  function thread() {
+    const p = P.find(x => x.id == S.v.id); if (!p) return '<div class="empty">Publicação não encontrada.</div>';
+    if (!p.remote) return window.__zeroOriginalThread ? window.__zeroOriginalThread() : '';
+    const u = U[p.u] || {h:p.u,n:p.u,g:'?',i:0};
+    return '<div class="big-post"><div class="row" style="padding:0" data-user="'+esc(u.h)+'">'+av(u,48)+'<div class="g"><b>'+esc(u.n)+'</b><p>@'+esc(u.h)+'</p></div></div><p class="pt">'+fmt(p.t)+'</p><div class="hd">Publicação pública do Bluesky</div><div class="cnt"><span><b>'+num(p.r)+'</b> respostas</span><span><b>'+num(p.p)+'</b> repostagens</span><span><b>'+num(p.l)+'</b> curtidas</span></div><a class="btn" style="display:inline-flex;align-items:center;margin:14px 0;text-decoration:none" href="'+p.url+'" target="_blank" rel="noopener">Abrir no Bluesky</a></div><div class="note">'+ico('info')+'<span>As ações do Zero são locais. Para responder ou interagir no Bluesky, abra a publicação original.</span></div>';
+  }
+  const originalPost = post;
+  const originalThread = thread;
+  window.__zeroOriginalPost = originalPost;
+  window.__zeroOriginalThread = originalThread;
+  window.feed = feed;
+  window.post = post;
+  window.thread = thread;
+  async function discover() {
+    const queries = ['tecnologia código open source','inteligência artificial tecnologia','ciência espaço','design jogos indie'];
+    try { await Promise.allSettled(queries.map(q => searchRemote(q,'top'))); render(1); }
+    catch (e) { console.warn('Zero/Bluesky:',e); }
+  }
+  function addSearch(query) {
+    const q = String(query || '').trim().replace(/^#/,''); if (q.length < 2) return;
+    learn(q, 2); const id = ++requestId;
+    searchRemote(q,'top').then(() => { if (id === requestId && S.v.view === 'search') { $('#res').innerHTML = results(); } if (S.v.tab === 'foryou') render(1); }).catch(() => { if ($('#res')) $('#res').insertAdjacentHTML('beforeend','<p class="hd">Não foi possível buscar no Bluesky agora.</p>'); });
+  }
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'q') { clearTimeout(searchTimer); searchTimer = setTimeout(() => addSearch(e.target.value), 550); } });
+  document.addEventListener('click', e => {
+    const act = e.target.closest('[data-act]');
+    if (act && act.dataset.act === 'lk') { const p = P.find(x => x.id == act.dataset.id); if (p && p.remote) learn(p.t+' '+p.u, 4); }
+    if (act && act.dataset.act === 'fol') { const h = act.dataset.id; if (U[h] && U[h].remote) { learn(h+' '+U[h].b, 5); api('app.bsky.feed.getAuthorFeed',{actor:h,limit:20}).then(d=>{merge(d.feed || []);render(1);}).catch(()=>{}); } }
+    const tag = e.target.closest('[data-tag]'); if (tag) { learn(tag.dataset.tag, 4); addSearch(tag.dataset.tag); }
+  });
+  const originalResults = results;
+  window.results = function() {
+    const q = S.q.trim().toLowerCase().replace(/^[@#]/,''); if (!q) return originalResults();
+    const remote = REMOTE.filter(p => ((p.t||'')+' '+p.u+' '+(U[p.u]&&U[p.u].n||'')).toLowerCase().includes(q));
+    const local = originalResults(); return local + (remote.length ? '<p class="big">Resultados do Bluesky</p>'+remote.slice(0,20).map(post).join('') : '');
+  };
+  discover();
+})();
+</script>
 </body>
 </html>
